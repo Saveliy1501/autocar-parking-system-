@@ -1,0 +1,27 @@
+{
+  "name": "autocar-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AutoCar parking — Express + MongoDB API (ЛР4, вариант 5)",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --env-file-if-exists=.env --watch-path=src src/index.js",
+    "seed": "node --env-file-if-exists=.env src/seed.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.1",
+    "google-auth-library": "^11.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.11.0",
+    "morgan": "^1.12.1",
+    "multer": "^2.4.0"
+  }
+}

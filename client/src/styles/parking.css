@@ -1,0 +1,590 @@
+/* Схема парковки, мониторинг, камеры, распознавание номеров, шлагбаум. */
+
+/* ---------- Схема ---------- */
+.parking-scheme {
+  position: relative;
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 14px, var(--grid-line) 14px 15px),
+    var(--c-surface);
+  min-width: 0;
+}
+.parking-scheme__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--c-text-muted);
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-item__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 2px solid var(--swatch, var(--c-maintenance));
+  background: var(--swatch-bg, var(--c-maintenance-soft));
+}
+.legend-item--free {
+  --swatch: var(--c-free);
+  --swatch-bg: var(--c-free-soft);
+}
+.legend-item--reserved {
+  --swatch: var(--c-reserved);
+  --swatch-bg: var(--c-reserved-soft);
+}
+.legend-item--rented {
+  --swatch: var(--c-rented);
+  --swatch-bg: var(--c-rented-soft);
+}
+.legend-item--occupied {
+  --swatch: var(--c-occupied);
+  --swatch-bg: var(--c-occupied-soft);
+}
+.legend-item--debt .legend-item__swatch {
+  border-style: dashed;
+  --swatch: var(--c-danger);
+  --swatch-bg: transparent;
+}
+
+.parking-scheme__zones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+.parking-zone {
+  padding: var(--space-3);
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+.parking-zone__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+}
+.parking-zone__name {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.parking-zone__meta {
+  font-size: 0.72rem;
+  color: var(--c-text-muted);
+}
+.parking-zone__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.parking-zone__lane {
+  margin-top: var(--space-2);
+  padding: 4px;
+  border-top: 2px dashed var(--c-border);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-align: center;
+  color: var(--c-text-muted);
+  letter-spacing: 0.2em;
+}
+
+.parking-cell {
+  --cell: var(--c-maintenance);
+  --cell-bg: var(--c-maintenance-soft);
+  position: relative;
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px 2px;
+  border: 2px solid var(--cell);
+  border-radius: 4px;
+  background: var(--cell-bg);
+  color: var(--c-text);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition);
+}
+.parking-cell:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  z-index: 1;
+}
+.parking-cell:active {
+  transform: scale(0.95);
+}
+.parking-cell:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.parking-cell--free {
+  --cell: var(--c-free);
+  --cell-bg: var(--c-free-soft);
+}
+.parking-cell--reserved {
+  --cell: var(--c-reserved);
+  --cell-bg: var(--c-reserved-soft);
+  animation: blink 2s ease-in-out infinite;
+}
+.parking-cell--rented {
+  --cell: var(--c-rented);
+  --cell-bg: var(--c-rented-soft);
+}
+.parking-cell--occupied {
+  --cell: var(--c-occupied);
+  --cell-bg: var(--c-occupied-soft);
+}
+.parking-cell--maintenance {
+  background: repeating-linear-gradient(-45deg, var(--c-maintenance-soft) 0 6px, transparent 6px 12px);
+}
+.parking-cell--debt {
+  border-style: dashed;
+  border-color: var(--c-danger);
+}
+.parking-cell--selected {
+  box-shadow: 0 0 0 3px var(--c-focus);
+  transform: translateY(-2px);
+}
+.parking-cell__number {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.parking-cell__type {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 0.6rem;
+}
+/* Силуэт автомобиля сверху */
+.parking-cell__car {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 34%;
+  bottom: 10%;
+  border-radius: 6px 6px 4px 4px;
+  background: var(--cell);
+  opacity: 0.85;
+  animation: fade-in var(--transition-slow);
+}
+.parking-cell__car::before {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 14%;
+  height: 22%;
+  border-radius: 3px;
+  background: var(--c-surface);
+  opacity: 0.6;
+}
+
+.parking-scheme__tooltip {
+  margin-top: var(--space-3);
+  min-height: 1.6em;
+  font-size: 0.85rem;
+  color: var(--c-text-muted);
+  transition: color var(--transition);
+}
+.parking-scheme__tooltip--visible {
+  color: var(--c-text);
+}
+
+/* ---------- Мониторинг ---------- */
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--c-danger);
+}
+.live-indicator::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s infinite;
+}
+.live-indicator--paused {
+  color: var(--c-text-muted);
+}
+.live-indicator--paused::before {
+  animation: none;
+}
+
+.monitor-details {
+  position: sticky;
+  top: calc(var(--header-h) + 16px);
+  animation: slide-in-right var(--transition-slow);
+}
+.monitor-details__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.monitor-details__header h3 {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+.monitor-details__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-4);
+}
+
+.camera-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+}
+.camera-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camera {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  transition: border-color var(--transition), background-color var(--transition);
+}
+.camera:hover {
+  border-color: var(--c-border-strong);
+}
+.camera--offline {
+  border-color: var(--c-danger);
+  background: var(--c-occupied-soft);
+}
+.camera--degraded {
+  border-color: var(--c-reserved);
+}
+.camera--maintenance {
+  opacity: 0.7;
+}
+.camera__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.camera__code {
+  font-weight: 700;
+}
+.camera__name {
+  font-size: 0.88rem;
+}
+.camera__meta {
+  font-size: 0.72rem;
+  color: var(--c-text-muted);
+}
+.camera .btn {
+  align-self: flex-start;
+}
+
+/* ---------- Распознавание номеров ---------- */
+.dropzone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border: 2px dashed var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface-2);
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+.dropzone:hover,
+.dropzone:focus-visible {
+  border-color: var(--c-accent);
+}
+.dropzone--active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  transform: scale(1.01);
+}
+.dropzone--disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.dropzone__hint {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-4);
+  color: var(--c-text-muted);
+  font-size: 0.88rem;
+}
+.dropzone__hint strong {
+  color: var(--c-text);
+}
+.dropzone__preview {
+  max-width: 100%;
+  max-height: 320px;
+  display: block;
+}
+.dropzone__scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--c-accent);
+  box-shadow: 0 0 12px var(--c-accent);
+  animation: scan 1.6s ease-in-out infinite;
+}
+.plate-reader__controls,
+.plate-reader__samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.plate-result {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  animation: fade-in var(--transition);
+}
+.plate-result__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.plate-result__candidates {
+  margin-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+/* Номерной знак в стиле РБ */
+.plate-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 8px;
+  border: 3px solid #111;
+  border-radius: 6px;
+  background: #fafafa;
+  color: #111;
+  font-family: var(--font-mono);
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: var(--shadow);
+}
+.plate-display::before {
+  content: 'BY';
+  display: grid;
+  place-items: center;
+  width: 28px;
+  align-self: stretch;
+  border-radius: 3px;
+  background: #0050a0;
+  color: #fff;
+  font-size: 0.7rem;
+}
+.plate-display--unknown {
+  border-color: var(--c-danger);
+}
+
+/* ---------- Цепочка въезда ---------- */
+.access-control__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.access-control__form .input--plate {
+  flex: 1 1 180px;
+  width: auto;
+}
+.access-control__body {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  align-items: center;
+}
+.chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.chain__step {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  transition: border-color var(--transition), background-color var(--transition);
+}
+.chain__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 24px;
+  bottom: -9px;
+  height: 8px;
+  border-left: 2px solid var(--c-border-strong);
+}
+.chain__index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--c-border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.chain__title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.chain__text {
+  font-size: 0.78rem;
+  color: var(--c-text-muted);
+  word-break: break-word;
+}
+.chain__step--active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+.chain__step--active .chain__index {
+  border-color: var(--c-accent);
+  border-top-color: transparent;
+  animation: spin 0.9s linear infinite;
+}
+.chain__step--done {
+  border-color: var(--c-success);
+}
+.chain__step--done .chain__index {
+  background: var(--c-success);
+  border-color: var(--c-success);
+  color: #fff;
+}
+.chain__step--error {
+  border-color: var(--c-danger);
+  background: var(--c-occupied-soft);
+}
+.chain__step--error .chain__index {
+  background: var(--c-danger);
+  border-color: var(--c-danger);
+  color: #fff;
+}
+
+/* Шлагбаум */
+.barrier {
+  position: relative;
+  height: 140px;
+  border-bottom: 4px solid var(--c-border-strong);
+}
+.barrier__post {
+  position: absolute;
+  left: 14px;
+  bottom: 0;
+  width: 18px;
+  height: 70px;
+  border-radius: 3px 3px 0 0;
+  background: var(--c-text);
+}
+.barrier__arm {
+  position: absolute;
+  left: 22px;
+  bottom: 58px;
+  width: 150px;
+  height: 10px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(90deg, var(--c-occupied) 0 18px, #fff 18px 36px);
+  border: 1px solid var(--c-text);
+  transform-origin: 4px 50%;
+  transition: transform 1.1s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.barrier--opening .barrier__arm,
+.barrier--open .barrier__arm {
+  transform: rotate(-80deg);
+}
+.barrier__light {
+  position: absolute;
+  left: 17px;
+  bottom: 74px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.barrier__light--red {
+  background: var(--c-danger);
+  box-shadow: 0 0 10px var(--c-danger);
+}
+.barrier__light--green {
+  background: var(--c-success);
+  box-shadow: 0 0 10px var(--c-success);
+}
+.barrier--opening .barrier__light {
+  animation: blink 0.4s step-end infinite;
+}
+.barrier__label {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--c-text-muted);
+}
+.barrier--open .barrier__label {
+  color: var(--c-success);
+}
+
+@media (max-width: 520px) {
+  .access-control__body {
+    grid-template-columns: 1fr;
+  }
+  .parking-zone__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .parking-cell__number {
+    font-size: 0.65rem;
+  }
+  .plate-display {
+    font-size: 1.3rem;
+  }
+}

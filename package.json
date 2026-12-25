@@ -1,0 +1,20 @@
+{
+  "name": "autocar-lr4",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ЛР4 (вариант 5): Автостоянка AutoCar — React + Node.js (Express) + MongoDB",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "db": "node scripts/start-mongo.js",
+    "seed": "npm --prefix server run seed",
+    "server": "npm --prefix server run dev",
+    "client": "npm --prefix client run dev",
+    "dev": "concurrently -k -n server,client -c cyan,magenta \"npm run server\" \"npm run client\"",
+    "dev:all": "concurrently -k -n db,server,client -c yellow,cyan,magenta \"npm run db\" \"npm run server\" \"npm run client\"",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  }
+}
